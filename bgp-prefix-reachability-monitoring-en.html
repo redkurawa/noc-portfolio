@@ -330,7 +330,7 @@ fi</code></pre>
         <tr><td><code>curl ... -w "%{http_code}"</code></td><td>Retrieves the Looking Glass result and HTTP status to monitor both the LG website and BGP in a single request.</td></tr>
         <tr><td><code>grep -i "${TARGET_IP}"</code> dan <code>"not in table"</code></td><td>Determines whether the prefix is visible in the BGP table.</td></tr>
         <tr><td><code>BGP_STATUS_FILE</code> dan <code>LG_STATUS_FILE</code></td><td>Stores the previous status so notifications are sent only when the status changes, not on every check.</td></tr>
-        <tr><td>Status <code>DOWN</code> sebelum <code>DOWN_NOTIFIED</code></td><td>Two-check confirmation to avoid false alarms.</td></tr>
+        <tr><td>Status <code>DOWN</code> before <code>DOWN_NOTIFIED</code></td><td>Two-check confirmation to avoid false alarms.</td></tr>
         <tr><td><code>CURRENT_MINUTE -eq 3</code></td><td>Reminders are sent only at minute 3, once per hour.</td></tr>
         <tr><td><code>send_whatsapp_all</code> dan <code>send_whatsapp_primary</code></td><td>Notification BGP dikirim ke semua penerima, sedangkan notifikasi website LG hanya ke nomor utama (NOC VoIP).</td></tr>
       </tbody>
