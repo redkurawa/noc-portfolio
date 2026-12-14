@@ -104,7 +104,7 @@
           <li>MikroTik RouterOS with Netwatch</li>
           <li>List of monitored client host IP addresses</li>
           <li>UP and DOWN notification scripts</li>
-          <li>WhatsApp Gateway dengan endpoint HTTP POST</li>
+          <li>WhatsApp Gateway with an HTTP POST endpoint</li>
           <li>NOC notification recipient group or number</li>
         </ul>
       </section>
@@ -157,7 +157,7 @@
     </div>
 
     <h2>📜 Script Notification DOWN</h2>
-    <p>Script melakukan pemeriksaan ping ulang sebanyak 60 kali dengan interval satu detik. Notification dikirim apabila pemeriksaan ulang tersebut tidak menerima respons.</p>
+    <p>The script retries the ping 60 times at one-second intervals. A notification is sent if these retries receive no response.</p>
     <div class="code-panel">
       <div class="code-heading down">🔴 DOWN — Host is not responding</div>
       <pre><code>:if ([/ping $host interval=1s count=60] = 0) do={
@@ -192,7 +192,7 @@
     <p>The screenshot below shows automatic notifications from MikroTik Netwatch when several client hosts change to DOWN and return to UP. The group name, client names, and middle portion of public IP addresses have been masked. Private IPs remain visible.</p>
     <figure class="evidence-figure">
       <a href="assets/voip-whatsapp-monitoring.jpg" target="_blank" rel="noopener">
-        <img src="assets/voip-whatsapp-monitoring.jpg" alt="Screenshot WhatsApp berisi notifikasi host UP dan DOWN dari MikroTik Netwatch yang telah disamarkan" loading="lazy" />
+        <img src="assets/voip-whatsapp-monitoring.jpg" alt="WhatsApp screenshot showing masked UP and DOWN host notifications from MikroTik Netwatch" loading="lazy" />
       </a>
       <figcaption class="muted">WhatsApp monitoring notification evidence — client identities and the middle portion of public IPs are masked. Click the image to view it larger.</figcaption>
     </figure>
