@@ -337,7 +337,21 @@ fi</code></pre>
     </table>
     <div class="note"><strong>Privacy note:</strong> the WhatsApp number and Looking Glass address are masked, as are the two middle octets of the public IP address. The address <code>192.168.0.6:3000</code> adalah IP private WhatsApp Gateway.</div>
 
-    <h2>📌 Scope and Limitations</h2>
+<h2>🖼️ BGP Monitoring Evidence</h2>
+    <figure style="margin:16px 0;text-align:center">
+      <a href="assets/bgp%20down%20-%20Edited.jpg" target="_blank" rel="noopener">
+        <img src="assets/bgp%20down%20-%20Edited.jpg" alt="WhatsApp notifications showing the monitored network going down, hourly checks, and the network coming back up" style="display:block;width:50%;height:auto;margin:0 auto" loading="lazy" />
+      </a>
+      <figcaption class="muted">WhatsApp view when the monitored network is down, including hourly check reminders and when the network comes back up.</figcaption>
+    </figure>
+    <figure style="margin:16px 0;text-align:center">
+      <a href="assets/lg%20down%20-%20Edited.jpg" target="_blank" rel="noopener">
+        <img src="assets/lg%20down%20-%20Edited.jpg" alt="WhatsApp notifications showing the Looking Glass going down, hourly checks, and the Looking Glass coming back up" style="display:block;width:50%;height:auto;margin:0 auto" loading="lazy" />
+      </a>
+      <figcaption class="muted">WhatsApp view when the Looking Glass is down, including hourly check reminders and when the Looking Glass comes back up.</figcaption>
+    </figure>
+
+        <h2>📌 Scope and Limitations</h2>
     <ul>
       <li>Monitoring results reflect what is visible on one IXP Looking Glass router (<code>ROUTER_ID=2</code>). The script does not establish the condition of other routers.</li>
       <li>If the Looking Glass website cannot be reached, BGP status is not evaluated during that check.</li>
