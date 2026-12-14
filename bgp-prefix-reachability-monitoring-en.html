@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Automated monitoring of BGP prefix advertisements at an IXP through a Looking Glass, with WhatsApp notifications, running on a Raspberry Pi on a different ISP network." />
+  <title>BGP Prefix Reachability Monitoring via IXP Looking Glass — NOC Portfolio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .project-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+    .back-link{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+    .project-hero{padding:26px;border:1px solid #d1d9e0;border-radius:12px;background:linear-gradient(135deg,#f6f8fa,#eef5ff);margin:18px 0 24px}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0969da}
+    .project-hero h1{font-size:clamp(25px,4vw,36px);margin:8px 0 10px}
+    .lead{font-size:16px;color:#57606a;max-width:780px}
+    .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .pill{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid #c6d8f5;border-radius:20px;background:#fff;color:#174ea6}
+    .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+    .detail-card{border:1px solid #d1d9e0;border-radius:10px;padding:18px;background:#fff;min-width:0}
+    .detail-card h2{font-size:18px;margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid #eaeef2}
+    .detail-card p:last-child{margin-bottom:0}
+    .steps{counter-reset:step;list-style:none;padding:0;margin:0}
+    .steps li{counter-increment:step;display:flex;gap:12px;margin:12px 0;align-items:flex-start}
+    .steps li:before{content:counter(step);flex:0 0 27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#0969da;color:#fff;font-weight:700}
+    .flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+    .flow-node{flex:1 1 120px;max-width:190px;text-align:center;border:1px solid #c6d8f5;background:#f6f8ff;border-radius:9px;padding:14px 10px;font-weight:650}
+    .flow-arrow{font-size:22px;color:#0969da;font-weight:700}
+    .code-panel{margin:12px 0 18px;border:1px solid #30363d;border-radius:10px;overflow:hidden;background:#0d1117}
+    .code-heading{display:flex;align-items:center;gap:9px;padding:11px 14px;background:#161b22;color:#e6edf3;font-weight:650}
+    .code-heading.up{border-left:4px solid #2da44e}
+    .code-heading.down{border-left:4px solid #cf222e}
+    .code-heading.info{border-left:4px solid #0969da}
+    .code-panel pre{margin:0;border-radius:0;background:#0d1117;color:#e6edf3;white-space:pre;overflow-x:auto;font-size:12px;line-height:1.65}
+    .code-panel code{color:inherit}
+    .note{padding:14px 16px;border-left:4px solid #0969da;background:#ddf4ff;border-radius:6px;margin:16px 0}
+    .muted{color:#656d76}
+    .config-table{width:100%;border-collapse:collapse}
+    .config-table th,.config-table td{padding:9px 11px;border:1px solid #d1d9e0;text-align:left;vertical-align:top}
+    .config-table th{background:#f6f8fa}
+    .status{display:inline-block;padding:3px 9px;border-radius:20px;background:#dafbe1;color:#116329;font-weight:700;font-size:12px}
+    details.script{margin:12px 0 18px}
+    details.script summary{cursor:pointer;font-weight:650;padding:8px 0}
+    @media(max-width:700px){.detail-grid{grid-template-columns:1fr}.project-hero{padding:18px}.flow-arrow{transform:rotate(90deg)}.config-table{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main class="markdown-body">
+    <div class="project-nav">
+      <a class="back-link" href="index.html">← Back to Portfolio</a>
+      <span class="muted">NOC Operations / Project 02</span>
+    </div>
+
+    <section class="project-hero">
+      <div class="eyebrow">Project 02 · Routing Visibility &amp; Incident Detection</div>
+      <h1>BGP Prefix Reachability Monitoring via IXP Looking Glass &amp; WhatsApp Alert</h1>
+      <p class="lead">A Bash script on a Raspberry Pi periodically checks an IXP Looking Glass to confirm that a public IP prefix advertisement is still visible. If the prefix disappears, a WhatsApp notification is sent automatically, so an outage is detected before VoIP clients report it.</p>
+      <div class="pill-row">
+        <span class="pill">BGP</span><span class="pill">IXP Looking Glass</span><span class="pill">Bash</span><span class="pill">Cron</span><span class="pill">Raspberry Pi</span><span class="pill">WhatsApp Gateway</span>
+      </div>
+    </section>
+
+    <section class="detail-card">
+      <h2>1. Problem — Before Automation</h2>
+      <p>Our network is not connected directly to the IXP node; it passes through several BGP hops operated by other parties. As a result, we cannot check the prefix advertisement to the IXP directly from our own router, while the advertisement to the nearest hop appears normal.</p>
+      <ol>
+        <li><strong>Service impact:</strong> when the prefix advertisement disappears from the IXP, clients using their own public IPs cannot access the VoIP softswitch server.</li>
+        <li><strong>Detected late:</strong> the outage was discovered only after a client complaint, more than about 6 hours after the advertisement disappeared (estimate from one actual incident).</li>
+        <li><strong>No routine checks:</strong> this event is rare, so no periodic checks were in place. The number of automated checks per day was 0.</li>
+        <li><strong>Long investigation:</strong> the cause was found only after lengthy troubleshooting because neither the internal network nor the nearest hop showed a problem.</li>
+      </ol>
+      <h2>2. Solution — Automated Monitoring from Outside the Network</h2>
+      <p>The IXP provides a Looking Glass for viewing its BGP table. The script uses it to check whether the prefix is still visible and sends a WhatsApp notification if it disappears.</p>
+      <ol>
+        <li>Script <code>cek_bgp.sh</code> (v2.15) is installed on a Raspberry Pi on a home network using a different ISP from the office, providing an independent monitoring perspective.</li>
+        <li>Cron runs the script every 6 minutes (at minutes 3, 9, 15, 21, 27, 33, 39, 45, 51, and 57): 10 checks per hour, 240 per day.</li>
+        <li>Script sends a query <em>show ip bgp</em> ke Looking Glass and searches the result for the monitored prefix.</li>
+        <li><strong>False alarm protection:</strong> on the first failed check, the script only records the DOWN status. A notification is sent if the second check (6 minutes later) also fails. If the prefix has returned, no notification is sent. This was added because a prefix once went down for one check and was back up on the next.</li>
+        <li>While the status remains DOWN, a reminder is sent once per hour (at minute 3). When the prefix reappears, a recovery notification is sent.</li>
+        <li>The Looking Glass website is also monitored through its HTTP status. If it cannot be reached, a DOWN notification is sent, and an ONLINE notification is sent when it recovers. These notifications go only to the primary number (VoIP NOC).</li>
+      </ol>
+      <h2>3. Result — Before and After</h2>
+      <p>The “before” time is an estimate from one actual incident. The “after” time is calculated from the cron configuration and two-check confirmation logic. These figures are not historical statistics or SLA measurements.</p>
+      <table class="config-table">
+        <thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td>Time to detect a lost advertisement</td><td>360+ minutes (6+ hours), after a client complaint</td><td>Maximum 12 minutes (about 9 minutes on average)</td></tr>
+          <tr><td>IXP advertisement checks per day</td><td>0</td><td>240</td></tr>
+          <tr><td>Outage information source</td><td>1: client report</td><td>0 client report diperlukan, deteksi otomatis 24 jam</td></tr>
+          <tr><td>Notification when an advertisement disappears</td><td>0</td><td>1 notification per confirmed incident</td></tr>
+          <tr><td>Reminder while still missing</td><td>0</td><td>1 per hour (up to 24 per day)</td></tr>
+          <tr><td>Notification when an advertisement is restored</td><td>0</td><td>1 per pemulihan</td></tr>
+          <tr><td>Notifications for a brief outage (1 check)</td><td>Not applicable</td><td>0, filtered by two-check confirmation</td></tr>
+          <tr><td>Notification recipients</td><td>0</td><td>1 VoIP NOC number; more recipients can be added</td></tr>
+          <tr><td>Looking Glass website monitored</td><td>0</td><td>1, outage detected within 6 minutes</td></tr>
+          <tr><td>Monitoring point outside the office network</td><td>0</td><td>1 (Raspberry Pi on a different ISP)</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Summary:</strong> time to detect a lost advertisement dropped from 360+ minutes to at most 12 minutes, or more than 30 times faster (a reduction of over 96%).</p>
+    </section>
+
+    <div class="detail-grid">
+      <section class="detail-card">
+        <h2>🎯 Goal</h2>
+        <p>Detect a lost prefix advertisement at the IXP earlier, before VoIP clients are affected for long, without manually checking the Looking Glass.</p>
+      </section>
+      <section class="detail-card">
+        <h2>🧩 Components</h2>
+        <ul>
+          <li>Raspberry Pi (Linux) on a different ISP network</li>
+          <li>Script bash <code>cek_bgp.sh</code> dan cron</li>
+          <li>IXP Looking Glass (HTTP, command <em>show ip bgp</em>)</li>
+          <li>WhatsApp Gateway (HTTP API)</li>
+          <li>VoIP NOC recipient number; the BGP-hop ISP can be added with permission</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="detail-card">
+      <h2>⚙️ How the System Works</h2>
+      <div class="flow">
+        <div class="flow-node">Raspberry Pi<br><small>cron every 6 minutes</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">Looking Glass IXP<br><small>show ip bgp</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">WhatsApp Gateway<br><small>HTTP API</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">Notification<br><small>NOC VoIP</small></div>
+      </div>
+      <ol class="steps">
+        <li>Cron runs the script at minutes 3, 9, 15, 21, 27, 33, 39, 45, 51, and 57.</li>
+        <li>The script retrieves the Looking Glass result and HTTP status. If the status is not 200, BGP is not evaluated and a Looking Glass DOWN alert is sent.</li>
+        <li>If the prefix is found, its status is saved as UP. If it was previously DOWN and a notification was sent, a recovery notification is sent.</li>
+        <li>If the prefix is not found, its status is first recorded as DOWN. If the next check also fails, the status becomes DOWN_NOTIFIED and a notification is sent.</li>
+      </ol>
+    </section>
+
+    <h2>🔁 Statuses Recorded by the Script</h2>
+    <p>BGP status is stored in its own state file, separate from the Looking Glass status, so problems with the Looking Glass website are not confused with BGP problems.</p>
+    <table class="config-table">
+      <thead><tr><th>Status</th><th>Meaning</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>UP</td><td>Prefix is visible in the Looking Glass.</td><td>Save the status only.</td></tr>
+        <tr><td>DOWN</td><td>First time the prefix is not visible.</td><td>Save the status; do not send a notification yet.</td></tr>
+        <tr><td>DOWN_NOTIFIED</td><td>Prefix is still missing on the second check.</td><td>Send a DOWN notification, then hourly reminders at minute 3.</td></tr>
+        <tr><td>DOWN → UP</td><td>Prefix returns before confirmation.</td><td>Ignore it; no notification.</td></tr>
+        <tr><td>DOWN_NOTIFIED → UP</td><td>Prefix returns after the outage is confirmed.</td><td>Send a recovery notification.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>📜 Script</h2>
+    <p>The WhatsApp number, Looking Glass address, and middle portion of the public IP address have been masked. The WhatsApp Gateway address is a private IP and has been retained.</p>
+    <details class="script">
+      <summary>Show the complete cek_bgp.sh script (v2.15)</summary>
+      <div class="code-panel">
+        <div class="code-heading info">🖥️ /usr/local/bin/cek_bgp.sh</div>
+        <pre><code>#!/bin/bash
+# versi 2.15
+
+# Looking Glass &amp; Target Configuration
+TARGET_IP="49.xxx.xxx.0"
+LG_URL="http://lg.example.net/lg.cgi"
+ROUTER_ID="2"
+COMMAND_ID="1" # show ip bgp
+
+WHATSAPP_API="http://192.168.0.6:3000/send/message"
+DEVICE_ID="adi"
+
+# List of destination WhatsApp numbers (the first number is the primary number)
+PHONE_NUMBERS=(
+  "628xxxxxxxxxx@s.whatsapp.net"
+  "628xxxxxxxxxx@s.whatsapp.net"
+)
+
+# Separate status files for BGP and the LG website
+BGP_STATUS_FILE="/tmp/cek_oixp_bgp.state"
+LG_STATUS_FILE="/tmp/cek_oixp_lg.state"
+
+# Send a message to ALL numbers in the array
+send_whatsapp_all() {
+  local msg="$1"
+  for phone in "${PHONE_NUMBERS[@]}"; do
+    /usr/bin/curl -s -X POST "${WHATSAPP_API}" \
+      -H "X-Device-Id: ${DEVICE_ID}" \
+      -H "Content-Type: application/json" \
+      -d @- &lt;&lt;EOF
+{
+  "phone": "${phone}",
+  "message": "${msg}"
+}
+EOF
+  done
+}
+
+# Send a message ONLY to the primary number (index 0)
+send_whatsapp_primary() {
+  local msg="$1"
+  local primary_phone="${PHONE_NUMBERS[0]}"
+
+  /usr/bin/curl -s -X POST "${WHATSAPP_API}" \
+    -H "X-Device-Id: ${DEVICE_ID}" \
+    -H "Content-Type: application/json" \
+    -d @- &lt;&lt;EOF
+{
+  "phone": "${primary_phone}",
+  "message": "${msg}"
+}
+EOF
+}
+
+# Check whether the BGP state file already existed
+BGP_STATE_EXISTS=true
+if [ ! -f "${BGP_STATUS_FILE}" ]; then
+  BGP_STATE_EXISTS=false
+fi
+
+# BGP state file format: STATUS|MINUTE
+PREV_BGP_RAW=""
+if [ "${BGP_STATE_EXISTS}" = true ]; then
+  PREV_BGP_RAW=$(cat "${BGP_STATUS_FILE}")
+fi
+
+PREV_BGP_STATUS=$(echo "${PREV_BGP_RAW}" | cut -d'|' -f1)
+PREV_CHECK_MINUTE=$(echo "${PREV_BGP_RAW}" | cut -d'|' -f2)
+
+PREV_LG_STATUS=""
+if [ -f "${LG_STATUS_FILE}" ]; then
+  PREV_LG_STATUS=$(cat "${LG_STATUS_FILE}")
+fi
+
+# Current minute (0–59)
+CURRENT_MINUTE=$(date +%M | sed 's/^0//')
+
+# 1. Get the lg.cgi response and HTTP status code
+HTTP_RESPONSE=$(/usr/bin/curl -s -w "\n%{http_code}" -X POST "${LG_URL}" \
+  -d "command=${COMMAND_ID}" \
+  -d "address=${TARGET_IP}" \
+  -d "router=${ROUTER_ID}")
+
+HTTP_BODY=$(echo "${HTTP_RESPONSE}" | head -n -1)
+HTTP_STATUS=$(echo "${HTTP_RESPONSE}" | tail -n 1)
+
+# 2. Check whether the Looking Glass website is down (HTTP status is not 200)
+if [ "${HTTP_STATUS}" != "200" ]; then
+
+  if [ "${PREV_LG_STATUS}" != "OFFLINE" ]; then
+    MESSAGE="Alert: Looking Glass ${LG_URL} is DOWN or unreachable! (Status: ${HTTP_STATUS})"
+    send_whatsapp_primary "${MESSAGE}"
+    echo "OFFLINE" &gt; "${LG_STATUS_FILE}"
+  elif [ "${CURRENT_MINUTE}" -eq 3 ]; then
+    MESSAGE="Alert: Looking Glass ${LG_URL} is still DOWN / unreachable! (Status: ${HTTP_STATUS})"
+    send_whatsapp_primary "${MESSAGE}"
+  fi
+
+  exit 1
+fi
+
+if [ "${PREV_LG_STATUS}" == "OFFLINE" ]; then
+  MESSAGE="Info: Looking Glass ${LG_URL} is back ONLINE."
+  send_whatsapp_primary "${MESSAGE}"
+fi
+echo "ONLINE" &gt; "${LG_STATUS_FILE}"
+
+# 3. Filter the Looking Glass result for BGP
+CHECK_IP=$(echo "${HTTP_BODY}" | grep -i "${TARGET_IP}")
+CHECK_ERROR=$(echo "${HTTP_BODY}" | grep -i "not in table")
+
+# CONDITION A: IP DETECTED / BGP UP
+if [ -n "${CHECK_IP}" ] &amp;&amp; [ -z "${CHECK_ERROR}" ]; then
+
+  if [ "${BGP_STATE_EXISTS}" = false ]; then
+    echo "UP|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  elif [ "${PREV_BGP_STATUS}" == "DOWN" ]; then
+    # Briefly went DOWN and recovered before confirmation: ignore (fluctuation)
+    echo "UP|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  elif [ "${PREV_BGP_STATUS}" == "DOWN_NOTIFIED" ]; then
+    # Down was confirmed and reported; now UP: send a recovery notification
+    MESSAGE="Info: IP ${TARGET_IP} has reappeared / been detected in the BGP Looking Glass (UP)."
+    send_whatsapp_all "${MESSAGE}"
+    echo "UP|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  else
+    echo "UP|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  fi
+
+# CONDITION B: IP MISSING / BGP DOWN
+else
+
+  if [ "${BGP_STATE_EXISTS}" = false ]; then
+    echo "DOWN|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  elif [ "${PREV_BGP_STATUS}" == "UP" ]; then
+    # First DOWN: record it only; do not send a notification yet
+    echo "DOWN|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  elif [ "${PREV_BGP_STATUS}" == "DOWN" ]; then
+    # Still DOWN on the second check: confirm
+    if [ -n "${PREV_CHECK_MINUTE}" ] &amp;&amp; [ "${PREV_CHECK_MINUTE}" != "${CURRENT_MINUTE}" ]; then
+      MESSAGE="Alert: IP ${TARGET_IP} is missing from the BGP Looking Glass table (DOWN). (down before minute ${PREV_CHECK_MINUTE})"
+      send_whatsapp_all "${MESSAGE}"
+      echo "DOWN_NOTIFIED|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+    elif [ "${CURRENT_MINUTE}" -eq 3 ]; then
+      MESSAGE="Alert: IP ${TARGET_IP} is still missing from the BGP Looking Glass table (DOWN)."
+      send_whatsapp_all "${MESSAGE}"
+      echo "DOWN_NOTIFIED|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+    else
+      echo "DOWN|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+    fi
+  elif [ "${PREV_BGP_STATUS}" == "DOWN_NOTIFIED" ]; then
+    # Already reported and still down: send a routine reminder only at minute 3
+    if [ "${CURRENT_MINUTE}" -eq 3 ]; then
+      MESSAGE="Alert: IP ${TARGET_IP} is still missing from the BGP Looking Glass table (DOWN)."
+      send_whatsapp_all "${MESSAGE}"
+    fi
+    echo "DOWN_NOTIFIED|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  else
+    echo "DOWN|${CURRENT_MINUTE}" &gt; "${BGP_STATUS_FILE}"
+  fi
+
+fi</code></pre>
+      </div>
+    </details>
+
+    <h3>Cron schedule</h3>
+    <div class="code-panel">
+      <div class="code-heading info">⏱️ crontab</div>
+      <pre><code>3,9,15,21,27,33,39,45,51,57 * * * * /usr/local/bin/cek_bgp.sh</code></pre>
+    </div>
+
+    <h3>Important parts of the script</h3>
+    <table class="config-table">
+      <thead><tr><th>Part</th><th>Function</th></tr></thead>
+      <tbody>
+        <tr><td><code>curl ... -w "%{http_code}"</code></td><td>Retrieves the Looking Glass result and HTTP status to monitor both the LG website and BGP in a single request.</td></tr>
+        <tr><td><code>grep -i "${TARGET_IP}"</code> dan <code>"not in table"</code></td><td>Determines whether the prefix is visible in the BGP table.</td></tr>
+        <tr><td><code>BGP_STATUS_FILE</code> dan <code>LG_STATUS_FILE</code></td><td>Stores the previous status so notifications are sent only when the status changes, not on every check.</td></tr>
+        <tr><td>Status <code>DOWN</code> sebelum <code>DOWN_NOTIFIED</code></td><td>Two-check confirmation to avoid false alarms.</td></tr>
+        <tr><td><code>CURRENT_MINUTE -eq 3</code></td><td>Reminders are sent only at minute 3, once per hour.</td></tr>
+        <tr><td><code>send_whatsapp_all</code> dan <code>send_whatsapp_primary</code></td><td>Notification BGP dikirim ke semua penerima, sedangkan notifikasi website LG hanya ke nomor utama (NOC VoIP).</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><strong>Privacy note:</strong> the WhatsApp number and Looking Glass address are masked, as are the two middle octets of the public IP address. The address <code>192.168.0.6:3000</code> adalah IP private WhatsApp Gateway.</div>
+
+    <h2>📌 Scope and Limitations</h2>
+    <ul>
+      <li>Monitoring results reflect what is visible on one IXP Looking Glass router (<code>ROUTER_ID=2</code>). The script does not establish the condition of other routers.</li>
+      <li>If the Looking Glass website cannot be reached, BGP status is not evaluated during that check.</li>
+      <li>Notification delivery depends on the WhatsApp Gateway and its internet connection.</li>
+      <li>Requests to the gateway use plain HTTP on a private network and do not use authentication in the script.</li>
+      <li>Recipient numbers belonging to another party, such as the ISP providing a BGP hop, should be added only with that party’s permission.</li>
+    </ul>
+    <p><span class="status">Monitoring &amp; alerting implemented</span></p>
+
+    <hr />
+    <div class="project-nav">
+      <a class="back-link" href="index.html">← Back to Project List</a>
+      <span class="muted">NOC Portfolio · Network Operations</span>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
