@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="VoIP host monitoring automation using MikroTik Netwatch with UP and DOWN status notifications via WhatsApp." />
+  <title>VoIP Host Monitoring &amp; WhatsApp Alert Automation — NOC Portfolio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .project-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+    .back-link{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+    .project-hero{padding:26px;border:1px solid #d1d9e0;border-radius:12px;background:linear-gradient(135deg,#f6f8fa,#eef5ff);margin:18px 0 24px}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0969da}
+    .project-hero h1{font-size:clamp(25px,4vw,36px);margin:8px 0 10px}
+    .lead{font-size:16px;color:#57606a;max-width:780px}
+    .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .pill{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid #c6d8f5;border-radius:20px;background:#fff;color:#174ea6}
+    .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+    .detail-card{border:1px solid #d1d9e0;border-radius:10px;padding:18px;background:#fff;min-width:0}
+    .detail-card h2{font-size:18px;margin:0 0 12px;padding:0 0 9px;border-bottom:1px solid #eaeef2}
+    .detail-card p:last-child{margin-bottom:0}
+    .steps{counter-reset:step;list-style:none;padding:0;margin:0}
+    .steps li{counter-increment:step;display:flex;gap:12px;margin:12px 0;align-items:flex-start}
+    .steps li:before{content:counter(step);flex:0 0 27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#0969da;color:#fff;font-weight:700}
+    .flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+    .flow-node{flex:1 1 120px;max-width:190px;text-align:center;border:1px solid #c6d8f5;background:#f6f8ff;border-radius:9px;padding:14px 10px;font-weight:650}
+    .flow-arrow{font-size:22px;color:#0969da;font-weight:700}
+    .code-panel{margin:12px 0 18px;border:1px solid #30363d;border-radius:10px;overflow:hidden;background:#0d1117}
+    .code-heading{display:flex;align-items:center;gap:9px;padding:11px 14px;background:#161b22;color:#e6edf3;font-weight:650}
+    .code-heading.up{border-left:4px solid #2da44e}
+    .code-heading.down{border-left:4px solid #cf222e}
+    .code-panel pre{margin:0;border-radius:0;background:#0d1117;color:#e6edf3;white-space:pre;overflow-x:auto;font-size:12px;line-height:1.65}
+    .code-panel code{color:inherit}
+    .note{padding:14px 16px;border-left:4px solid #0969da;background:#ddf4ff;border-radius:6px;margin:16px 0}
+    .muted{color:#656d76}
+    .config-table{width:100%;border-collapse:collapse}
+    .config-table th,.config-table td{padding:9px 11px;border:1px solid #d1d9e0;text-align:left;vertical-align:top}
+    .config-table th{background:#f6f8fa}
+    .status{display:inline-block;padding:3px 9px;border-radius:20px;background:#dafbe1;color:#116329;font-weight:700;font-size:12px}
+    .evidence-figure{margin:18px auto 24px;padding:14px;border:1px solid #d1d9e0;border-radius:12px;background:#f6f8fa;text-align:center}
+    .evidence-figure img{display:block;width:min(100%,360px);height:auto;margin:0 auto;border-radius:8px;border:1px solid #d1d9e0}
+    .evidence-figure figcaption{margin-top:10px;font-size:12px}
+    @media(max-width:700px){.detail-grid{grid-template-columns:1fr}.project-hero{padding:18px}.flow-arrow{transform:rotate(90deg)}.config-table{font-size:12px}}
+  </style>
+</head>
+<body>
+  <main class="markdown-body">
+    <div class="project-nav">
+      <a class="back-link" href="index.html">← Back to Portfolio</a>
+      <span class="muted">NOC Operations / Project 01</span>
+    </div>
+
+    <section class="project-hero">
+      <div class="eyebrow">Project 01 · Monitoring &amp; Incident Detection</div>
+      <h1>VoIP Host Monitoring &amp; WhatsApp Alert Automation</h1>
+      <p class="lead">Automated monitoring of VoIP client device hosts using MikroTik Netwatch integrated with a WhatsApp Gateway. Every change in host status to DOWN or back to UP is sent automatically to WhatsApp, allowing the NOC team to learn about outages and recovery without constantly opening the MikroTik console.</p>
+      <div class="pill-row">
+        <span class="pill">MikroTik RouterOS</span><span class="pill">Netwatch</span><span class="pill">ICMP / Ping</span><span class="pill">HTTP POST</span><span class="pill">WhatsApp Gateway</span>
+      </div>
+    </section>
+
+    <section class="detail-card">
+      <h2>1. Problem — Before Automation</h2>
+      <p>Before WhatsApp notifications were implemented, host monitoring relied heavily on manual checks through the MikroTik console. This meant DOWN host alerts could be missed, especially when NOC staff were handling other tasks.</p>
+      <ol>
+        <li><strong>Inconvenient monitoring access:</strong> checking through MikroTik is cumbersome and more convenient from a PC.</li>
+        <li><strong>Operator-dependent monitoring:</strong> NOC staff do not keep the MikroTik console open at all times.</li>
+        <li><strong>Risk of delayed outage information:</strong> a DOWN host may not be noticed promptly without a manual check.</li>
+        <li><strong>Recovery status requires another check:</strong> staff must check again to confirm the host is UP.</li>
+      </ol>
+      <h2>2. Solution — WhatsApp Automation</h2>
+      <p>MikroTik Netwatch monitors registered hosts. Scripts for DOWN and UP events send messages via HTTP POST to the WhatsApp Gateway. WhatsApp was chosen because it is easy to access from a smartphone, does not require staff to be at a PC, and supports monitoring from different locations.</p>
+      <ol>
+        <li>Register the client host IP address under <strong>Tools → Netwatch</strong>.</li>
+        <li>Add the notification scripts to the <strong>Down</strong> dan <strong>Up</strong>.</li>
+        <li>When the host is DOWN, Netwatch triggers the DOWN script and sends a WhatsApp notification.</li>
+        <li>When the host returns UP, Netwatch triggers the UP script and sends a recovery notification.</li>
+        <li>NOC staff read WhatsApp notifications on a smartphone without opening the MikroTik console.</li>
+      </ol>
+      <h2>3. Result — Before and After</h2>
+      <p>The figures below describe process changes based on the automation design; they are not historical statistics or SLA measurements.</p>
+      <table class="config-table">
+        <thead><tr><th>Process metric</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td>Automatic notification on DOWN</td><td>0 automatic notifications</td><td>1 automatic notification for each detected DOWN event</td></tr>
+          <tr><td>Notification when host recovers</td><td>0 automatic notifications</td><td>1 automatic notification for each detected UP event</td></tr>
+          <tr><td>PC required to receive information</td><td>1 PC / MikroTik console must be accessed for checks</td><td>0 PCs needed to receive notifications; 1 smartphone is sufficient</td></tr>
+          <tr><td>How status is learned</td><td>Manual check through the console</td><td>Automatic notifications through 1 WhatsApp channel</td></tr>
+          <tr><td>Staff monitoring location</td><td>Limited to locations with access to the MikroTik console</td><td>Can be monitored from anywhere with a connected smartphone and WhatsApp</td></tr>
+          <tr><td>Status changes reported</td><td>Requires a manual recheck</td><td>2 conditions reported: DOWN and UP</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Operational impact:</strong> outage and recovery information becomes proactive, the risk of missing a DOWN host because the console is not open is reduced, and staff can triage earlier. Actual response times, the number of previously missed incidents, and the percentage reduction in delays have not been calculated because comparative data is not available.</p>
+    </section>
+
+    <div class="detail-grid">
+      <section class="detail-card">
+        <h2>🎯 Goal</h2>
+        <p>Provide proactive visibility into client host status through WhatsApp notifications, so the NOC team can learn about outages and recovery without continuously monitoring the MikroTik console.</p>
+      </section>
+      <section class="detail-card">
+        <h2>🧩 Components</h2>
+        <ul>
+          <li>MikroTik RouterOS with Netwatch</li>
+          <li>List of monitored client host IP addresses</li>
+          <li>UP and DOWN notification scripts</li>
+          <li>WhatsApp Gateway dengan endpoint HTTP POST</li>
+          <li>NOC notification recipient group or number</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="detail-card">
+      <h2>⚙️ How the System Works</h2>
+      <div class="flow">
+        <div class="flow-node">Client Host<br><small>VoIP Device</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">MikroTik<br><small>Netwatch / Ping</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">WhatsApp Gateway<br><small>HTTP API</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node">Notification<br><small>NOC Team</small></div>
+      </div>
+      <ol class="steps">
+        <li>The client host is registered under <strong>Tools → Netwatch</strong> di MikroTik.</li>
+        <li>Netwatch periodically checks connectivity to the host address.</li>
+        <li>When the host changes to <strong>DOWN</strong>, the DOWN script runs and sends an outage message to the WhatsApp Gateway.</li>
+        <li>When the host returns <strong>UP</strong>, the UP script runs and sends a recovery message.</li>
+      </ol>
+    </section>
+
+    <h2>🛠️ MikroTik Netwatch Configuration</h2>
+    <p>Add each host you want to monitor under <strong>Tools → Netwatch</strong>. Enter the host address, check interval, and timeout, then add the scripts in the <strong>Up</strong> dan <strong>Down</strong>.</p>
+    <table class="config-table">
+      <thead><tr><th>Parameter</th><th>Function</th></tr></thead>
+      <tbody>
+        <tr><td>Host</td><td>IP address of the client device to monitor.</td></tr>
+        <tr><td>Interval</td><td>Time between Netwatch checks.</td></tr>
+        <tr><td>Timeout</td><td>How long to wait for a ping response.</td></tr>
+        <tr><td>Up Script</td><td>Runs when the host is detected as active again.</td></tr>
+        <tr><td>Down Script</td><td>Runs when the host is detected as unreachable.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>📜 Script Notification UP</h2>
+    <p>This script runs when the host responds again. It waits five seconds before sending a request to the WhatsApp Gateway.</p>
+    <div class="code-panel">
+      <div class="code-heading up">🟢 UP — Host is back to normal</div>
+      <pre><code>:local pesan "$host ASM UP"
+
+:delay 5s
+/tool fetch http-header-field="content-type: application/x-www-form-urlencoded" \
+    http-method=post \
+    http-data="phone=628xxxxxxxxxx&message=$pesan" \
+    url="http://10.50.50.101:3000/send/message" \
+    keep-result=no;</code></pre>
+    </div>
+
+    <h2>📜 Script Notification DOWN</h2>
+    <p>Script melakukan pemeriksaan ping ulang sebanyak 60 kali dengan interval satu detik. Notification dikirim apabila pemeriksaan ulang tersebut tidak menerima respons.</p>
+    <div class="code-panel">
+      <div class="code-heading down">🔴 DOWN — Host is not responding</div>
+      <pre><code>:if ([/ping $host interval=1s count=60] = 0) do={
+    :local pesan "$host%20ASM%20DOWN"
+
+    /tool fetch \
+        http-header-field="content-type: application/x-www-form-urlencoded" \
+        http-method=post \
+        http-data="phone=628xxxxxxxxxx&message=$pesan" \
+        url="http://10.50.50.101:3000/send/message" \
+        keep-result=no
+}</code></pre>
+    </div>
+    <div class="note"><strong>Privacy note:</strong> The recipient phone number has been masked. The IP address <code>10.50.50.101:3000</code> is the private WhatsApp Gateway address and is retained as part of the architecture documentation.</div>
+
+    <h2>📲 Contoh Notification WhatsApp</h2>
+    <p>Messages received by the NOC team include the host address and its status. The examples below use masked host and client identities.</p>
+    <div class="detail-grid">
+      <div class="detail-card">
+        <h3 style="color:#cf222e;margin-top:0">🔴 Host DOWN</h3>
+        <div class="code-panel"><pre><code>HOST-XXX.XXX.XXX.XX CLIENT-A DOWN</code></pre></div>
+        <p class="muted">Indicates that the host is not responding to connectivity checks.</p>
+      </div>
+      <div class="detail-card">
+        <h3 style="color:#1a7f37;margin-top:0">🟢 Host UP</h3>
+        <div class="code-panel"><pre><code>HOST-XXX.XXX.XXX.XX CLIENT-A UP</code></pre></div>
+        <p class="muted">Indicates that the host is reachable again.</p>
+      </div>
+    </div>
+
+    <h2>🖼️ WhatsApp Monitoring Evidence</h2>
+    <p>The screenshot below shows automatic notifications from MikroTik Netwatch when several client hosts change to DOWN and return to UP. The group name, client names, and middle portion of public IP addresses have been masked. Private IPs remain visible.</p>
+    <figure class="evidence-figure">
+      <a href="assets/voip-whatsapp-monitoring.jpg" target="_blank" rel="noopener">
+        <img src="assets/voip-whatsapp-monitoring.jpg" alt="Screenshot WhatsApp berisi notifikasi host UP dan DOWN dari MikroTik Netwatch yang telah disamarkan" loading="lazy" />
+      </a>
+      <figcaption class="muted">WhatsApp monitoring notification evidence — client identities and the middle portion of public IPs are masked. Click the image to view it larger.</figcaption>
+    </figure>
+
+    <h2>📈 Additional Operational Benefits</h2>
+    <ul>
+      <li><strong>Mobility:</strong> monitoring can be viewed on a smartphone without being at a PC or NOC workstation.</li>
+      <li><strong>Team awareness:</strong> notifications can be shared in an operations WhatsApp group so relevant staff receive the same information.</li>
+      <li><strong>Two-way status information:</strong> DOWN and UP statuses help staff distinguish an ongoing outage from a restored connection.</li>
+      <li><strong>Troubleshooting priority:</strong> the host address and notification time provide initial clues about which device or path to investigate.</li>
+      <li><strong>Incident history:</strong> WhatsApp message history can serve as an initial reference for tracing the sequence of outages and recovery.</li>
+      <li><strong>Operational efficiency:</strong> reduces the need to open the console just to learn about host status changes.</li>
+      <li><strong>Proactive response:</strong> the NOC team can begin verification and coordination earlier, rather than only waiting for client reports.</li>
+    </ul>
+    <p><span class="status">Monitoring &amp; alerting implemented</span></p>
+
+    <hr />
+    <div class="project-nav">
+      <a class="back-link" href="index.html">← Back to Project List</a>
+      <span class="muted">NOC Portfolio · Network Operations</span>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
